@@ -15,13 +15,6 @@ from nr import scene
 
 
 class PhongWindow(BaseWindow):
-    """Provided Phong renderer + random scene sampling for dataset generation.
-
-    Every frame draws a new random scene (object position, diffuse colour,
-    shininess, light position), renders it and - with --output_path - saves
-    `image_XXXX.png` and the parameters to `params.jsonl`. The window closes
-    after --num_images frames (0 = run forever, interactive preview).
-    """
     save_params = True
 
     def __init__(self, **kwargs):
@@ -55,7 +48,6 @@ class PhongWindow(BaseWindow):
                                   stats=self.reject_stats)
 
     def render_scene(self, params: scene.SceneParams):
-        """Draw one scene with the Phong shader into the currently bound framebuffer."""
         self.ctx.clear(0.0, 0.0, 0.0, 0.0)
         self.ctx.enable(moderngl.DEPTH_TEST | moderngl.CULL_FACE)
 

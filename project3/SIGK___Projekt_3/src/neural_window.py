@@ -1,15 +1,3 @@
-"""Neural renderer connected with the provided OpenGL renderer.
-
-For every frame a random scene is sampled (same sampler as the dataset), the
-reference is rendered with the Phong shader into an off-screen framebuffer and
-the same parameters are fed to the trained generator. The window shows
-[reference | neural renderer | FLIP error map] and - with --output_path -
-saves the panels and the metrics.
-
-    cd SIGK___Projekt_3/src
-    uv run python main.py neural --checkpoint ../../runs/geometric_gan/best.pt          # interactive
-    uv run python main.py neural --window headless --num_images 8 --output_path ../../results/demo
-"""
 import csv
 import json
 import os

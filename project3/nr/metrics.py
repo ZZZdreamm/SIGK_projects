@@ -1,7 +1,3 @@
-"""FLIP, LPIPS, SSIM and the Hausdorff distance between Canny edge maps.
-
-All functions take float images in [0, 1], HxWx3 numpy (LPIPS: batched torch).
-"""
 from __future__ import annotations
 
 import cv2
@@ -19,7 +15,6 @@ def to_uint8(img: np.ndarray) -> np.ndarray:
 
 
 def flip_error(ref: np.ndarray, test: np.ndarray, return_map: bool = False):
-    """Mean LDR-FLIP (NVlabs, default 67 ppd). Lower is better."""
     err_map, mean, _ = flip.evaluate(ref.astype(np.float32), test.astype(np.float32), 'LDR',
                                      applyMagma=return_map)
     return (float(mean), err_map) if return_map else float(mean)
@@ -35,10 +30,6 @@ def canny(img: np.ndarray) -> np.ndarray:
 
 
 def hausdorff(ref: np.ndarray, test: np.ndarray) -> float:
-    """Symmetric Hausdorff distance [px] between the Canny edge pixels.
-
-    Undefined if one of the edge maps is empty: both empty -> 0, only one empty
-    -> image diagonal (the largest possible distance) as a penalty."""
     a, b = np.argwhere(canny(ref)), np.argwhere(canny(test))
     if len(a) == 0 and len(b) == 0:
         return 0.0
@@ -48,7 +39,6 @@ def hausdorff(ref: np.ndarray, test: np.ndarray) -> float:
 
 
 class LPIPS:
-    """LPIPS (AlexNet, v0.1) - the standard variant from the paper."""
 
     def __init__(self, device):
         import lpips
@@ -57,7 +47,6 @@ class LPIPS:
 
     @torch.no_grad()
     def __call__(self, ref: torch.Tensor, test: torch.Tensor) -> torch.Tensor:
-        """[B,3,H,W] in [0,1] -> [B]"""
         return self.net(ref.to(self.device) * 2 - 1, test.to(self.device) * 2 - 1).flatten()
 
     def np(self, ref: np.ndarray, test: np.ndarray) -> float:
@@ -71,7 +60,6 @@ def all_metrics(ref: np.ndarray, test: np.ndarray, lp: LPIPS) -> dict[str, float
 
 
 def batch_metrics(refs: np.ndarray, tests: np.ndarray, lp: LPIPS) -> dict[str, np.ndarray]:
-    """refs/tests: [N,H,W,3] float in [0,1]. Per-image metrics."""
     out = {'FLIP': [], 'SSIM': [], 'Hausdorff': []}
     for r, t in zip(refs, tests):
         out['FLIP'].append(flip_error(r, t))

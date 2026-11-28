@@ -1,9 +1,3 @@
-"""Train the conditional GAN neural renderer.
-
-    uv run python scripts/train.py --name geometric_gan --encoding geometric
-    uv run python scripts/train.py --name geometric_l1 --encoding geometric --adv-weight 0
-    uv run python scripts/train.py --name geometric_gan_v2 --encoding geometric --adv-mask --fm-weight 10 --select lpips
-"""
 from __future__ import annotations
 
 import argparse
@@ -26,19 +20,11 @@ from nr.models import Generator, PatchDiscriminator, count_params
 
 
 def fg_mask(img: torch.Tensor, dilate: int = 2) -> torch.Tensor:
-    """Sphere pixels (background is exactly black) dilated by `dilate` px."""
     m = (img.amax(1, keepdim=True) > 0).float()
     return F.max_pool2d(m, 2 * dilate + 1, 1, dilate)
 
 
 def rec_loss(pred, ref, fg_weight):
-    """L1 over the whole image + (L1 + MSE) averaged over the (dilated) sphere.
-
-    The sphere covers <1 % of the image, without the second term the loss is
-    dominated by the trivial black background. The MSE part matters: the median
-    of the pixels inside the (dilated) mask is close to black (dark side of the
-    sphere + the dilation ring), so with L1 alone "everything black" is a strong
-    local minimum; MSE is mean-seeking and pulls the network out of it."""
     err = (pred - ref).abs()
     m = fg_mask(ref, dilate=1)
     denom = m.sum() * 3 + 1
@@ -48,11 +34,6 @@ def rec_loss(pred, ref, fg_weight):
 
 
 def adv_mask(ref, fake, shape, dilate=4):
-    """D output cells that see the sphere (in the reference or in the prediction).
-
-    Without it the adversarial loss is averaged over a 14×14 map whose cells are
-    >95 % pure black background - identical for real and fake - so D settles at
-    the LSGAN chance level (0.25) and its gradient on the sphere vanishes."""
     m = torch.maximum(fg_mask(ref, dilate), fg_mask((fake.detach() > 0.02).float(), dilate))
     return F.adaptive_max_pool2d(m, shape)
 

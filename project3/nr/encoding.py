@@ -1,23 +1,3 @@
-"""Encodings of the scene parameters into per-pixel conditioning maps.
-
-All three encodings produce a tensor [B, C, H, W] that is the input of the
-generator (and the condition of the discriminator):
-
-* ``raw``       - the 10 raw parameters (world space) broadcast to every pixel
-                  + pixel coordinates (CoordConv). The network has to learn the
-                  camera projection by itself.
-* ``camera``    - parameters expressed relative to the camera / the object:
-                  object centre in camera space, its projection on the screen and
-                  apparent (angular) size, direction and distance of the light
-                  *relative to the object* (in camera space), colour, shininess
-                  + pixel coordinates.
-* ``geometric`` - ``camera`` + two per-pixel maps derived analytically from the
-                  parameters: camera ray direction and the offset of the ray
-                  from the direction to the sphere centre, normalised by the
-                  angular radius of the sphere (|q| < 1 <=> the ray hits the
-                  sphere). No shading is computed - the network still has to
-                  learn normals, N·L, the reflection, the highlight etc.
-"""
 from __future__ import annotations
 
 import math
@@ -56,7 +36,6 @@ def _coords(b: int, size: int, device) -> torch.Tensor:
 
 
 def camera_features(p: torch.Tensor) -> torch.Tensor:
-    """[B,10] raw params -> [B,17] relative / camera-space features."""
     dev = p.device
     R, t = _const(scene.VIEW[:3, :3], dev), _const(scene.VIEW[:3, 3], dev)
     obj, light = p[:, 0:3], p[:, 3:6]

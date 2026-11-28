@@ -1,4 +1,3 @@
-"""Dataset: images rendered by the provided OpenGL renderer + scene parameters."""
 from __future__ import annotations
 
 import json
@@ -15,7 +14,6 @@ N_VAL = 200
 
 
 def params_to_vector(d: dict) -> np.ndarray:
-    """Raw parameter vector [obj xyz, light xyz, diffuse rgb (0..255), shininess]."""
     return np.array([*d['model_translation'], *d['light_position'],
                      *d['material_diffuse'], d['material_shininess']], dtype=np.float32)
 
@@ -28,7 +26,6 @@ def vector_to_params(v) -> scene.SceneParams:
 
 
 def load_dataset(root: str | Path) -> tuple[list[str], np.ndarray, np.ndarray]:
-    """Returns (file names, params [N,10], images uint8 [N,H,W,3])."""
     root = Path(root)
     rows = [json.loads(l) for l in open(root / 'params.jsonl')]
     files = [r['file'] for r in rows]
@@ -45,7 +42,6 @@ def make_split(n: int, seed: int = 0) -> dict[str, list[int]]:
 
 
 def get_split(root: str | Path) -> dict[str, list[int]]:
-    """Split is created once and stored next to the data, so all runs share it."""
     path = Path(root) / 'split.json'
     if not path.exists():
         n = sum(1 for _ in open(Path(root) / 'params.jsonl'))
@@ -54,7 +50,6 @@ def get_split(root: str | Path) -> dict[str, list[int]]:
 
 
 class GPUData:
-    """The whole dataset fits on the GPU (3000×128×128×3 B ≈ 150 MB)."""
 
     def __init__(self, root, device):
         self.files, params, images = load_dataset(root)

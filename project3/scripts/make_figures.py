@@ -1,4 +1,3 @@
-"""Figures for docs/DOKUMENTACJA.md (docs/figures/*.png)."""
 from __future__ import annotations
 
 import argparse
@@ -99,7 +98,6 @@ def fig_sampling(params, images):
 
 
 def fig_degenerate():
-    """Scenes the raw U[-20,20] ranges allow - rendered with the analytic ray tracer."""
     cam = scene.CAMERA_POSITION
     cases = [
         ('poprawna scena', [0, 0, 0], [10, 10, 10]),
@@ -280,7 +278,6 @@ def fig_error_vs_size(main):
 
 
 def fig_demo():
-    """Panels saved by the NeuralPhongWindow (renderer + network): ref | net | FLIP."""
     files = sorted(Path('results/demo').glob('neural_*.png'))[:4]
     if not files:
         return

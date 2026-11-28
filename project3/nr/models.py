@@ -1,4 +1,3 @@
-"""Conditional GAN: U-Net generator (params -> image) and a PatchGAN discriminator."""
 from __future__ import annotations
 
 import torch
@@ -43,9 +42,6 @@ class Up(nn.Module):
 
 
 class Generator(nn.Module):
-    """U-Net on the conditioning maps. The full-resolution path (1×1 + 3×3 convs)
-    can evaluate per-pixel shading, the coarse levels give a large receptive
-    field (needed when the network must find the sphere itself - `raw`)."""
 
     def __init__(self, in_ch: int, base: int = 64):
         super().__init__()
@@ -73,8 +69,6 @@ class Generator(nn.Module):
 
 
 class PatchDiscriminator(nn.Module):
-    """pix2pix-style PatchGAN (receptive field 70×70) with spectral norm,
-    conditioned on the same maps as the generator."""
 
     def __init__(self, in_ch: int, base: int = 64):
         super().__init__()

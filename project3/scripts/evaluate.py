@@ -1,12 +1,3 @@
-"""Evaluate trained neural renderers (and reference baselines) on the 600 test images.
-
-Metrics on the full 128×128 frame (as required) and additionally on a 64×64
-crop centred on the sphere (the sphere covers <1 % of the frame, the full-frame
-numbers are dominated by the black background).
-
-Outputs: results/per_image_<method>.csv, results/summary.csv, results/table.md,
-         results/preds/<method>.npy (uint8 predictions, for the figures)
-"""
 from __future__ import annotations
 
 import argparse
@@ -52,7 +43,6 @@ def predict(ckpt_path: Path, params: np.ndarray, device='cuda') -> np.ndarray:
 
 
 def crop_boxes(params: np.ndarray) -> np.ndarray:
-    """Top-left corner of a CROP×CROP window centred on the projected sphere centre."""
     c = scene.to_camera(params[:, 0:3])
     ndc = scene.project_ndc(c)
     col = (ndc[:, 0] + 1) / 2 * scene.IMAGE_SIZE

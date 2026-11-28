@@ -1,9 +1,3 @@
-"""Render docs/DOKUMENTACJA.md to docs/DOKUMENTACJA.pdf (Markdown -> HTML -> headless Chrome).
-
-    uv run --with markdown python scripts/build_pdf.py [--chrome PATH]
-
-Under WSL the Windows Chrome/Edge is used when no Linux Chrome is installed.
-"""
 from __future__ import annotations
 
 import argparse

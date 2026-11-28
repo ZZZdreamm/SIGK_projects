@@ -1,9 +1,3 @@
-"""Scene definition shared by the OpenGL renderer and the neural renderer.
-
-Everything here is plain numpy, so the dataset generator (inside the provided
-moderngl renderer) and the PyTorch code use exactly the same camera and the
-same parameter sampling.
-"""
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
@@ -43,7 +37,6 @@ class SceneParams:
 
 
 def look_at(eye, target, up) -> np.ndarray:
-    """World -> camera (OpenGL convention, camera looks along -z)."""
     f = target - eye
     f = f / np.linalg.norm(f)
     s = np.cross(f, up)
@@ -60,7 +53,6 @@ TAN_HALF_FOV = np.tan(np.deg2rad(FOV_Y_DEG) / 2)
 
 
 def to_camera(p_world: np.ndarray) -> np.ndarray:
-    """Point(s) [..., 3] world -> camera space."""
     return p_world @ VIEW[:3, :3].T + VIEW[:3, 3]
 
 
@@ -69,16 +61,11 @@ def dir_to_camera(d_world: np.ndarray) -> np.ndarray:
 
 
 def project_ndc(p_cam: np.ndarray) -> np.ndarray:
-    """Camera-space point(s) -> NDC xy (aspect 1). y is up."""
     depth = -p_cam[..., 2]
     return p_cam[..., :2] / (depth[..., None] * TAN_HALF_FOV)
 
 
 def pixel_rays(size: int = IMAGE_SIZE) -> np.ndarray:
-    """Unit ray directions (camera space) through pixel centres, [H, W, 3].
-
-    Row 0 is the top of the saved image (the renderer flips the framebuffer).
-    """
     c = (np.arange(size) + 0.5) / size * 2 - 1
     x = c[None, :].repeat(size, 0)
     y = -c[:, None].repeat(size, 1)
@@ -87,7 +74,6 @@ def pixel_rays(size: int = IMAGE_SIZE) -> np.ndarray:
 
 
 def is_valid(obj: np.ndarray, light: np.ndarray) -> tuple[bool, str]:
-    """Reject degenerate scenes allowed by the raw U[-20,20] ranges."""
     if np.linalg.norm(obj - CAMERA_POSITION) < MIN_CAMERA_DISTANCE:
         return False, "camera_inside"
     if np.linalg.norm(light - obj) < MIN_LIGHT_DISTANCE:
@@ -120,8 +106,6 @@ def sample_scene(rng: np.random.Generator, constrained: bool = True,
 
 
 def phong_reference(p: SceneParams, size: int = IMAGE_SIZE, specular: bool = True) -> np.ndarray:
-    """Ray-traced Phong of an ideal sphere (numpy). Used only for sanity checks
-    of the camera conventions, the dataset itself comes from the OpenGL renderer."""
     obj = np.asarray(p.model_translation)
     c = to_camera(obj)
     lc = to_camera(np.asarray(p.light_position))

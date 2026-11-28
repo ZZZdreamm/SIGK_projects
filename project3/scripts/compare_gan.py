@@ -1,14 +1,3 @@
-"""Paired comparison GAN vs. pure L1 regression on the 600 test images.
-
-For each encoding the two generators predict the *same* test images, so the
-per-image metric differences are paired -> Wilcoxon signed-rank test.
-Additionally: sharpness = var(Laplacian(pred)) / var(Laplacian(ref)) on the
-64×64 crop around the sphere (<1 = blurrier than the reference, the classic
-failure of L1/L2 regression that an adversarial loss should fix).
-
-Needs results/per_image_<run>.csv and results/preds/<run>.npy from evaluate.py.
-Output: results/gan_vs_l1.csv, results/gan_vs_l1.md
-"""
 from __future__ import annotations
 
 import sys

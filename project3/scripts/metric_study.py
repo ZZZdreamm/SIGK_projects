@@ -1,10 +1,3 @@
-"""How do FLIP / LPIPS / SSIM / Hausdorff react to controlled distortions?
-
-Distortions of the test references whose perceptual severity is known in
-advance (a 1 px shift is almost invisible, a missing highlight or a wrong
-colour is obvious). A metric that "understands" quality should rank them the
-same way. Output: results/metric_study.csv, results/metric_study.md
-"""
 from __future__ import annotations
 
 import sys
@@ -28,7 +21,6 @@ def q8(x):
 
 
 def shift(img, dx):
-    """Shift right by dx px, the uncovered column is black (no wrap-around)."""
     out = np.zeros_like(img)
     out[:, dx:] = img[:, :-dx]
     return out

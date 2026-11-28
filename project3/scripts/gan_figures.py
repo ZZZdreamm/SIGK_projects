@@ -1,8 +1,3 @@
-"""Figures for the GAN vs. L1 section (docs/figures/gan_vs_l1_*.png).
-
-Needs results/preds/*.npy, results/per_image_*.csv (evaluate.py) and
-results/gan_vs_l1.csv (compare_gan.py).
-"""
 from __future__ import annotations
 
 import sys
