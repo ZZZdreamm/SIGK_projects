@@ -13,7 +13,7 @@ generuje zbiór danych i referencję.
 |---|---|---|---|---|
 | neural renderer (cGAN, kodowanie geometryczne) | 0,0014 | 0,0022 | 0,9989 | 2,05 |
 
-GAN vs sama regresja L1 (rozdz. 5.1 dokumentacji): przy kodowaniu względnym
+GAN vs sama regresja L1 (rozdz. 3 dokumentacji): przy kodowaniu względnym
 poprawiony cGAN (v2) wygrywa na 78–87% obrazów testowych (FLIP −21%, LPIPS −13%,
 kula o 40% ostrzejsza). Przy kodowaniu geometrycznym warianty są równoważne.
 
