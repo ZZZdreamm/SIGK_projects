@@ -6,9 +6,9 @@ Celem projektu jest sieć generatywna (PyTorch), która dla zadanych parametrów
 
 Wybraliśmy **warunkowy GAN** (generator U-Net i dyskryminator PatchGAN). Sieć jest połączona z rendererem: okno `NeuralPhongWindow` losuje scenę, renderuje referencję shaderem i równolegle uruchamia sieć. Wyniki porównujemy z referencją metrykami FLIP, LPIPS, SSIM i odległością Hausdorffa na krawędziach z detektora Canny'ego.
 
-![Demo: renderer + sieć](figures/demo_renderer.png)
+<!-- ![Demo: renderer + sieć](figures/demo_renderer.png)
 
-*Rys. 1. Demo: referencja z renderera OpenGL, wynik sieci i mapa błędu FLIP dla tej samej sceny.*
+*Rys. 1. Demo: referencja z renderera OpenGL, wynik sieci i mapa błędu FLIP dla tej samej sceny.* -->
 
 ## 1. Scena i zbiór danych
 
@@ -157,7 +157,6 @@ Model główny jest bliski tej granicy. Mediana LPIPS wynosi 0,0006, a mediana o
 - **Hausdorff** mierzy tylko geometrię konturów. Nie widzi koloru ani jasności, a jeden zabłąkany piksel daje 84 px. Nie jest określony, gdy w obrazie nie ma krawędzi, a wynik zależy od progów detektora Canny'ego. Jako jedyny wprost karze jednak brak lub rozmycie konturu.
 - **Wszystkie metryki zakładają idealną referencję**, choć rasteryzacja siatki ma aliasing. Karzą więc sieć za gładszy, „ładniejszy” wynik.
 
-Zalecenia: przy małym obiekcie na jednolitym tle liczyć metryki na wycinku wokół obiektu, opierać się głównie na LPIPS i mapie błędu FLIP, Hausdorffa traktować tylko jako miarę geometrii, a SSIM jako mylący.
 
 ## 5. Wnioski
 
