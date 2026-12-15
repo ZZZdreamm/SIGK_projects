@@ -1,9 +1,10 @@
-"""Demo: compress one mesh (.off/.obj/.ply/.stl) - QEM decimation from the
-instructions + MeshRefineNet - and compare with the original.
+"""Demo: compress one mesh (.off/.obj/.ply/.stl) - decimate_mesh from the
+instructions, then the compressing network and the correction network - and
+compare with the original.
 
 Writes to results/demo/:
   <name>_qem.off, <name>_net.off   compressed meshes (normalized frame)
-  <name>_comparison.png            original | QEM | QEM + network (+ error maps)
+  <name>_comparison.png            original | QEM | our method (+ error maps)
   <name>_viewer.html               interactive 3D viewer (open in a browser)
 """
 
@@ -16,7 +17,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import torch  # noqa: E402
 
-from meshnet.compress import compress_file, load_model  # noqa: E402
+from meshnet.compress import Compressor, compress_file  # noqa: E402
 from meshnet.mesh_ops import all_metrics, save_off  # noqa: E402
 from meshnet.render import draw_mesh, original_error  # noqa: E402
 
@@ -52,20 +53,20 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("mesh")
-    ap.add_argument("--checkpoint", default="runs/refine/last.pt")
+    ap.add_argument("--collapse", default="runs/collapse/last.pt", help="compressing network")
+    ap.add_argument("--refine", default="runs/refine/last.pt", help="correction network")
+    ap.add_argument("--budget", type=float, default=0.1,
+                    help="allowed growth of the Chamfer distance / normal error vs QEM")
     ap.add_argument("--ratio", type=float, default=0.10)
     ap.add_argument("--out", default="results/demo")
     ap.add_argument("--no-html", action="store_true")
-    ap.add_argument("--no-verify", action="store_true",
-                    help="raw network output (no encoder-side check against QEM)")
     args = ap.parse_args()
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     out = Path(args.out); out.mkdir(parents=True, exist_ok=True)
     name = Path(args.mesh).stem
 
-    model, _ = load_model(args.checkpoint, dev)
-    orig, qem, net, t = compress_file(args.mesh, model, args.ratio, device=dev,
-                                      verify=not args.no_verify)
+    comp = Compressor(args.collapse, args.refine, args.budget, dev)
+    orig, qem, net, t = compress_file(args.mesh, comp, args.ratio)
     save_off(qem, out / f"{name}_qem.off")
     save_off(net, out / f"{name}_net.off")
 
@@ -73,23 +74,23 @@ def main():
     print(f"{'':20s} {'F':>6s} {'kompresja':>10s} {'Chamfer':>9s} {'Hausdorff':>10s} "
           f"{'RMSE kąt.':>10s} {'czas':>7s}")
     rows = {}
-    net_label = "QEM + sieć" if args.no_verify else "QEM + sieć + weryf."
-    for label, mesh, tt in (("QEM", qem, t["qem_s"]), (net_label, net, t["qem_s"] + t["net_s"])):
+    net_label = "nasza sieć"
+    for label, mesh, tt in (("decimate_mesh", qem, t["qem_s"]), (net_label, net, t["qem_s"] + t["net_s"])):
         r = rows[label] = all_metrics(orig, mesh)
         print(f"{label:20s} {r['F']:6d} {r['compression']:10.2f} {r['chamfer']:9.4f} "
               f"{r['hausdorff']:10.4f} {r['angle_rmse']:9.2f}° {tt:6.2f}s")
 
     fig = plt.figure(figsize=(15, 6.2))
-    panels = [("oryginał", orig, None), ("QEM 10%", qem, rows["QEM"]),
+    panels = [("oryginał", orig, None), ("decimate_mesh 10%", qem, rows["decimate_mesh"]),
               (net_label, net, rows[net_label])]
     for j, (lab, m, r) in enumerate(panels):
         ax = fig.add_subplot(2, 3, j + 1, projection="3d")
         draw_mesh(ax, m, edges=j > 0 and len(m.faces) < 4000)
-        ax.set_title(lab + (f"\nF={len(m.faces)}  CD={r['chamfer']:.4f}  RMSE∠={r['angle_rmse']:.1f}°"
+        ax.set_title(lab + (f"\nF={len(m.faces)}  kompr.={r['compression']:.1f}  CD={r['chamfer']:.4f}  RMSE∠={r['angle_rmse']:.1f}°"
                             if r else f"\nF={len(m.faces)}"), fontsize=9)
     errs = [original_error(orig, qem), original_error(orig, net)]
     vmax = max(np.percentile(e, 98) for e in errs)
-    for j, (lab, e) in enumerate(zip(["błąd QEM (na oryginale)", f"błąd {net_label}"], errs)):
+    for j, (lab, e) in enumerate(zip(["błąd decimate_mesh (na oryginale)", f"błąd: {net_label}"], errs)):
         ax = fig.add_subplot(2, 3, 5 + j, projection="3d")
         draw_mesh(ax, orig, values=e, vmin=0, vmax=vmax)
         ax.set_title(f"{lab}\nśr. odl. {e.mean():.4f}", fontsize=9)
@@ -100,7 +101,7 @@ def main():
     fig.savefig(out / f"{name}_comparison.png", dpi=110)
     print("->", out / f"{name}_comparison.png")
     if not args.no_html:
-        html_viewer({"oryginał": orig, "QEM 10%": qem, net_label: net},
+        html_viewer({"oryginał": orig, "decimate_mesh 10%": qem, net_label: net},
                     out / f"{name}_viewer.html")
         print("->", out / f"{name}_viewer.html")
 
