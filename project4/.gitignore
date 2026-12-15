@@ -5,6 +5,8 @@ data/
 runs/
 results/
 *.pt
+*.log
+logs/
 .ipynb_checkpoints/
 dataset/
 oddanie/

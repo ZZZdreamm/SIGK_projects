@@ -1,0 +1,62 @@
+# SIGK project 4 - neural mesh compression
+# `just` lists the recipes, `just all` runs the whole pipeline.
+
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+steps := "4000"
+main := "refine"
+
+default:
+    @just --list
+
+# install dependencies (torch with CUDA 12.8)
+sync:
+    uv sync
+
+# download ModelNet10_small (50 .off files, ~13 MB) to data/raw
+download:
+    uv run python scripts/download.py --out data/raw
+
+# QEM decimation (script from the instructions) + normalized originals + split
+prepare:
+    uv run python scripts/prepare_data.py --raw data/raw --out data/processed
+
+# train one variant, e.g. `just train no_ctx --no-context`
+train name *args:
+    uv run python scripts/train.py --name {{name}} --steps {{steps}} {{args}}
+
+# final network (all 40 training meshes, last checkpoint)
+train-final:
+    just train {{main}}
+
+# ablations on the validation split (train: 3 models/class, val: the 4th)
+ablations:
+    just steps=1000 train dev_base --split dev
+    just steps=1000 train dev_no_context --split dev --no-context
+    just steps=1000 train dev_iters1 --split dev --iters 1
+    just steps=1000 train dev_wn0 --split dev --w-normal 0
+    just steps=1000 train dev_wn1 --split dev --w-normal 1.0
+    uv run python scripts/evaluate.py --split dev --out results/ablations \
+        $(for r in runs/dev_*/; do n=$(basename $r); echo --model ${n#dev_}=$r/last.pt; done) --main base --direct
+
+# metrics table on the 10 test meshes (results/table.md)
+evaluate:
+    uv run python scripts/evaluate.py --model {{main}}=runs/{{main}}/last.pt --main {{main}} --direct --verify
+
+# rate-distortion curve and coordinate precision experiments
+rate-distortion:
+    uv run python scripts/rate_distortion.py --checkpoint runs/{{main}}/last.pt
+
+# figures in docs/figures
+figures:
+    uv run python scripts/make_figures.py --main {{main}} --runs runs/{{main}} $(ls -d runs/dev_*/ 2>/dev/null | sed 's:/$::')
+
+# compress a single mesh, e.g. `just predict data/raw/sofa/sofa_0778.off`
+predict mesh *args:
+    uv run python scripts/predict.py {{mesh}} --checkpoint runs/{{main}}/last.pt {{args}}
+
+all: download prepare train-final evaluate rate-distortion figures
+
+# remove generated results (keeps the data and the trained networks)
+clean:
+    rm -rf results docs/figures

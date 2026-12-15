@@ -1,0 +1,35 @@
+[project]
+name = "sigk-mesh-compression"
+version = "0.1.0"
+description = "SIGK project 4: neural 3D mesh compression (ModelNet10_small) in PyTorch"
+requires-python = ">=3.10"
+dependencies = [
+    "torch>=2.7",
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "trimesh>=4.4",
+    "fast-simplification>=0.1.7",
+    "rtree>=1.2",
+    "requests>=2.31",
+    "matplotlib>=3.8",
+    "pandas>=2.1",
+    "tqdm>=4.66",
+    "tensorboard>=2.16",
+    "plotly>=5.20",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["meshnet"]
+
+# RTX 50xx (Blackwell, sm_120) requires CUDA 12.8 wheels.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu128" }]
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
